@@ -92,12 +92,12 @@ export default function Services() {
           transition={{ duration: 0.6 }}
           className="mb-16"
         >
-          <Badge className="mb-4">What I Do</Badge>
+          <Badge className="mb-4">Highlights</Badge>
           <h2 id="services-heading" className="font-display text-4xl sm:text-5xl font-bold text-white">
             SkyeForge <span className="text-accent">Features</span>
           </h2>
           <p className="text-muted mt-4 max-w-xl leading-relaxed">
-            Focused engagements that deliver clarity, capability and competitive edge.
+            Key areas where SkyeForge adds value to software engineering in regulated environments
           </p>
         </motion.div>
 
