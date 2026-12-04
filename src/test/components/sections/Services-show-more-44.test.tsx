@@ -13,7 +13,7 @@
  */
 import type { Mock } from "vitest";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("framer-motion");
@@ -84,5 +84,51 @@ describe("the Features tiles are shown in two stages (#44)", () => {
 
     // The six-tile limit was the FETCH limit, which is why nothing else could ever be revealed.
     expect(mockUseWixServices.mock.calls[0]?.[0]).toBeGreaterThan(6);
+  });
+});
+
+describe("revealing the rest (#44)", () => {
+  // jsdom has no layout engine, so scrollIntoView does not exist until it is provided.
+  const scrollSpy = vi.fn();
+
+  beforeEach(() => {
+    scrollSpy.mockClear();
+    Element.prototype.scrollIntoView =
+      scrollSpy as unknown as Element["scrollIntoView"];
+  });
+
+  const reveal = () => {
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: "Show More" }));
+  };
+
+  it("reveals the remaining tiles and removes the control", () => {
+    reveal();
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(9);
+    // One-way: a control with nothing left to reveal is gone, not inert.
+    expect(
+      screen.queryByRole("button", { name: "Show More" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("moves the newly revealed tiles into view, smoothly", () => {
+    reveal();
+
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: "smooth" });
+    // The target is the FIRST tile that was hidden - not the list, and not the control.
+    expect(scrollSpy.mock.instances[0]).toBe(
+      screen.getAllByRole("listitem", { hidden: true })[6],
+    );
+  });
+
+  it("keeps every revealed tile a working link to its own detail page", () => {
+    reveal();
+
+    // "so they can be clicked on" - a reveal that produced inert tiles would pass a naive test.
+    const revealed = screen.getAllByRole("listitem")[6];
+    expect(revealed?.querySelector("a")?.getAttribute("href")).toBe(
+      "/features/svc-7",
+    );
   });
 });
