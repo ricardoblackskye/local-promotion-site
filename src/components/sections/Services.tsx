@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useInView } from 'react-intersection-observer'
 import {
@@ -67,6 +67,14 @@ export default function Services() {
   // #44: the control exists only while there is something left to reveal.
   const [showAll, setShowAll] = useState(false)
   const hasMore = services.length > INITIAL_VISIBLE
+  // #44: the first tile that was hidden. When it is revealed it is moved into view, so the tiles that
+  // have just appeared are where the eye already is rather than left below the fold.
+  const firstRevealedRef = useRef<HTMLLIElement | null>(null)
+
+  useEffect(() => {
+    if (!showAll) return
+    firstRevealedRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [showAll])
 
   return (
     <section
@@ -136,6 +144,7 @@ export default function Services() {
             return (
               <motion.li
                 key={service._id}
+                ref={index === INITIAL_VISIBLE ? firstRevealedRef : undefined}
                 variants={fadeUp}
                 hidden={beyondFirstStage && !showAll}
               >
