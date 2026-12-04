@@ -132,3 +132,22 @@ describe("revealing the rest (#44)", () => {
     );
   });
 });
+
+describe("the copy above the tiles (#44)", () => {
+  it("labels the block Highlights", () => {
+    renderSection();
+
+    expect(screen.getByText("Highlights")).toBeInTheDocument();
+    expect(screen.queryByText(/what i do/i)).not.toBeInTheDocument();
+  });
+
+  it("carries the regulated-environments sentence, verbatim", () => {
+    renderSection();
+
+    expect(
+      screen.getByText(
+        "Key areas where SkyeForge adds value to software engineering in regulated environments",
+      ),
+    ).toBeInTheDocument();
+  });
+});
