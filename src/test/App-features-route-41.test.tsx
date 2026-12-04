@@ -70,6 +70,12 @@ describe("the app serves the features detail route (#41)", () => {
     renderAt("/");
 
     expect(screen.getByRole("banner")).toBeInTheDocument();
-    expect(screen.queryByText("A short description of the service.")).toBeNull();
+    // #44: this used the card's `description` as the proxy for "not the detail page", but the home page
+    // renders that SAME string inside a Services tile - so the check only held while the collection query
+    // happened to still be in flight. The query client is module-scoped (App.tsx:15), so the two tests in
+    // this file share one cache, and once the home page and the detail lookup use the same key the data
+    // is there synchronously and the tile renders.
+    // `details` is rendered by the detail page ALONE, which is what this assertion was reaching for.
+    expect(screen.queryByText("The long-form copy.")).toBeNull();
   });
 });

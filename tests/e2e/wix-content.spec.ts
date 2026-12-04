@@ -73,10 +73,15 @@ test.describe('Wix CMS Content', () => {
       await expect(page.locator('#services-heading')).toBeVisible()
     })
 
-    test('renders 6 service cards (fallback)', async ({ page }) => {
+    test('renders six visible service cards', async ({ page }) => {
       await page.locator('#services').scrollIntoViewIfNeeded()
       const cards = page.locator('#services [role="list"] li')
-      await expect(cards).toHaveCount(6)
+      // #44: the section shows six and keeps the remainder IN THE DOM but hidden (so they stay
+      // crawlable), so the DOM count is not the six - the VISIBLE count is. The previous assertion
+      // counted DOM elements, which only read as "six" while the fetch limit and the display limit
+      // were the same number; it was pinning the collection size, not the requirement.
+      await expect(cards.first()).toBeVisible()
+      await expect(page.locator('#services [role="list"] li:visible')).toHaveCount(6)
     })
   })
 
