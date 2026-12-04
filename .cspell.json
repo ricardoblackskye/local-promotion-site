@@ -13,6 +13,10 @@
     "test-results/**",
     "playwright-report/**"
   ],
+  "ignoreRegExpList": [
+    "/GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/gi",
+    "/CVE-\\d{4}-\\d{4,7}/gi"
+  ],
   "words": [
     "Anytown",
     "CHAND",
