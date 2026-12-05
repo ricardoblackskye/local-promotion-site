@@ -117,7 +117,38 @@ test.describe('AI Focus reads the collection (#49)', () => {
 
     // Next from the last entry wraps to the first.
     await section.getByRole('button', { name: /next/i }).click()
-    await expect(section.locator('h2')).toContainText('AI is a strategy, not a tool.')
+    await expect(section.locator('h2:visible')).toContainText('AI is a strategy, not a tool.')
     await expect(section.getByText(/01\s*\/\s*02/)).toBeVisible()
+  })
+
+  /**
+   * Reported from the live page: "when I click the arrows to a new block of content with an image the
+   * content on the left moves down slightly".
+   *
+   * Measured before this was fixed: entry 1's left column is 433px and entry 2's is 559px, and the
+   * two-column grid centres both columns (`items-center`), so the row grew from 480px to 559px and
+   * re-centred the shorter column by (559-480)/2 = 39.5px - the badge moved 23.5px and the panel 40px.
+   * The IMAGE was never the cause: it sits inside the same fixed-height panel as the canvas at
+   * `absolute inset-0`, and that panel keeps its size throughout.
+   *
+   * So the assertion is not "the image fills the panel" (it always did) but "nothing moves" - which is
+   * what a reader perceives, and what a jsdom test can never measure because it has no layout engine.
+   */
+  test('does not move the copy or the arrows when the entry changes', async ({ page }) => {
+    const section = page.locator('#ai-focus')
+    const badge = section.getByText('AI Focus', { exact: true })
+    const next = section.getByRole('button', { name: /next/i })
+    const heading = section.locator('h2:visible')
+    const top = (locator: typeof badge) =>
+      locator.evaluate((el) => Math.round(el.getBoundingClientRect().top * 10) / 10)
+
+    const before = { badge: await top(badge), heading: await top(heading), arrow: await top(next) }
+    await next.click()
+    await page.waitForTimeout(700)
+    const after = { badge: await top(badge), heading: await top(heading), arrow: await top(next) }
+
+    expect(Math.abs(after.badge - before.badge)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.heading - before.heading)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.arrow - before.arrow)).toBeLessThanOrEqual(1)
   })
 })
