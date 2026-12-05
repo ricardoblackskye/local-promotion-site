@@ -96,7 +96,7 @@ interface EntrySlideProps {
  *
  * Inactive slides stay in the DOM, hidden with `invisible` (which keeps their box, unlike display:none)
  * and removed from the accessibility tree with `aria-hidden`. That reserves the height, keeps the copy
- * crawlable, and lets the crossfade happen without a layout change.
+ * crawlable, and lets the active slide fade in without a layout change.
  */
 function EntrySlide({ entry, isActive, inView }: EntrySlideProps) {
   return (
