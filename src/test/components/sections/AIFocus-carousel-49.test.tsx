@@ -17,8 +17,12 @@
  */
 import type { Mock } from 'vitest'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { configure, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+// The query resolves through several layers, and under coverage instrumentation that can exceed the
+// 1s default; the assertions below wait on data, not on a fixed delay.
+configure({ asyncUtilTimeout: 5000 })
 
 vi.mock('framer-motion')
 vi.mock('react-intersection-observer')
