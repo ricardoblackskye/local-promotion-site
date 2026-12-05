@@ -17,7 +17,7 @@
  */
 import type { Mock } from 'vitest'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { configure, fireEvent, render, screen } from '@testing-library/react'
+import { configure, fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 // The query resolves through several layers, and under coverage instrumentation that can exceed the
@@ -126,9 +126,11 @@ describe('the section renders collection content (#49)', () => {
     expect(screen.getByText('Plain text for now')).toBeInTheDocument()
     expect(screen.getByText(/every organisation will be transformed by ai/i)).toBeInTheDocument()
     expect(screen.getByText('— Richard Lloyd CMgr MCMI')).toBeInTheDocument()
-    // The Tags field, in the same chip style the section already used.
-    expect(screen.getByText('Gen AI Strategy')).toBeInTheDocument()
-    expect(screen.getByText('AI Governance')).toBeInTheDocument()
+    // The Tags field, in the same chip style the section already used. The VISIBLE list is the active
+    // slide's (every entry is in the DOM, but only one is in the accessibility tree).
+    const tags = within(screen.getByRole('list', { name: 'AI focus tags' }))
+    expect(tags.getByText('Gen AI Strategy')).toBeInTheDocument()
+    expect(tags.getByText('AI Governance')).toBeInTheDocument()
   })
 
   it('keeps the section id and the heading id the page and nav depend on', async () => {
@@ -205,7 +207,11 @@ describe('the carousel (#49)', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('A second focus entry.')
     expect(screen.getByText(/a second quote from the collection/i)).toBeInTheDocument()
     expect(screen.getByText('SkyeForge')).toBeInTheDocument()
-    expect(screen.queryByText('Gen AI Strategy')).not.toBeInTheDocument()
+    // Every entry now lives in the DOM — that is what reserves the column's height — so "not shown"
+    // means hidden from the accessibility tree, not absent from the DOM.
+    expect(
+      within(screen.getByRole('list', { name: 'AI focus tags' })).queryByText('Gen AI Strategy'),
+    ).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /previous/i }))
 

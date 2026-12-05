@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useInView } from 'react-intersection-observer'
 import NeuralCanvas from '@/components/ui/NeuralCanvas'
@@ -78,6 +78,87 @@ const CHIP_CLASS =
 const ARROW_CLASS =
   'w-10 h-10 flex items-center justify-center rounded-sm border border-accent/30 text-accent transition-colors hover:bg-accent/10 hover:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60'
 
+interface EntrySlideProps {
+  readonly entry: AIFocusItem
+  readonly isActive: boolean
+  readonly inView: boolean
+}
+
+/**
+ * #49 follow-up: every entry renders into the SAME grid cell, so the column is as tall as the tallest
+ * entry and swapping shifts nothing.
+ *
+ * The first version swapped one keyed slide, which made the column's height change per entry (433px vs
+ * 559px on the live collection). With `items-center` on the two-column grid, the row grew to the taller
+ * column and re-centred the other — a measured 23.5px jump of the badge (30px in the e2e fixture) and
+ * 40px of the panel. The image was never involved: it already fills the fixed-height panel at
+ * `absolute inset-0`.
+ *
+ * Inactive slides stay in the DOM, hidden with `invisible` (which keeps their box, unlike display:none)
+ * and removed from the accessibility tree with `aria-hidden`. That reserves the height, keeps the copy
+ * crawlable, and lets the crossfade happen without a layout change.
+ */
+function EntrySlide({ entry, isActive, inView }: EntrySlideProps) {
+  return (
+    <div
+      aria-hidden={isActive ? undefined : true}
+      className={[
+        'col-start-1 row-start-1 space-y-8 transition-opacity duration-300',
+        isActive ? 'visible opacity-100' : 'invisible opacity-0',
+      ].join(' ')}
+    >
+      <h2
+        // Exactly one heading carries the id the section points at with aria-labelledby.
+        id={isActive ? 'ai-heading' : undefined}
+        className="font-display text-4xl sm:text-5xl font-bold text-white leading-tight"
+      >
+        {entry.title}
+        {entry.subTitle && (
+          <>
+            <br />
+            <span className="text-accent">{entry.subTitle}</span>
+          </>
+        )}
+      </h2>
+
+      {entry.description && <p className="text-white/60 leading-relaxed text-lg">{entry.description}</p>}
+
+      {/* The collection's `details` is Ricos rich content, so it renders through the same renderer the
+          feature detail page uses rather than being printed as a string. */}
+      {entry.details && (
+        <div className="space-y-4 text-white/60 leading-relaxed">{renderRichContent(entry.details)}</div>
+      )}
+
+      {entry.quote && (
+        <div className="border-l-2 border-accent/40 pl-6">
+          <p className="font-display text-xl font-semibold text-white">{entry.quote}</p>
+          {entry.quoteBy && <p className="text-accent text-sm mt-2">{entry.quoteBy}</p>}
+        </div>
+      )}
+
+      {/* The Tags field, in the chip style the section already used. */}
+      {entry.tags.length > 0 && (
+        <motion.div
+          variants={stagger}
+          // The chips carry their own variant state: without it they can sit in their `hidden` variant
+          // at opacity 0 while every unit test passes, because the suite mocks framer-motion.
+          initial="hidden"
+          animate={inView ? 'visible' : 'hidden'}
+          className="flex flex-wrap gap-2 pt-2"
+          role="list"
+          aria-label="AI focus tags"
+        >
+          {entry.tags.map((tag) => (
+            <motion.span key={tag} variants={chipVariant} role="listitem" className={CHIP_CLASS}>
+              {tag}
+            </motion.span>
+          ))}
+        </motion.div>
+      )}
+    </div>
+  )
+}
+
 export default function AIFocus() {
   const { ref, inView } = useInView({ threshold: 0.1, triggerOnce: true })
   const { data } = useWixAIFocus()
@@ -86,11 +167,12 @@ export default function AIFocus() {
   const entries = data && data.length > 0 ? data : [FALLBACK_ENTRY]
   const count = entries.length
   const [index, setIndex] = useState(0)
-  const active = entries[index % count] ?? FALLBACK_ENTRY
+  const activeIndex = index % count
+  const active = entries[activeIndex] ?? FALLBACK_ENTRY
   // #49: a control that has nothing to control is a dead control - the same rule as #44's "Show More".
   const canSwap = count > 1
   const go = (delta: number) => setIndex((current) => (current + delta + count) % count)
-  const position = String((index % count) + 1).padStart(2, '0')
+  const position = String(activeIndex + 1).padStart(2, '0')
   const total = String(count).padStart(2, '0')
 
   return (
@@ -106,7 +188,7 @@ export default function AIFocus() {
 
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          {/* Left: the active entry */}
+          {/* Left: every entry, stacked in one cell so the column's height never changes */}
           <motion.div
             initial="hidden"
             animate={inView ? 'visible' : 'hidden'}
@@ -117,72 +199,16 @@ export default function AIFocus() {
               <Badge className="mb-4">AI Focus</Badge>
             </motion.div>
 
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={active._id}
-                initial={{ opacity: 0, x: 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.32, ease: 'easeOut' }}
-                className="space-y-8"
-              >
-                <h2 id="ai-heading" className="font-display text-4xl sm:text-5xl font-bold text-white leading-tight">
-                  {active.title}
-                  {active.subTitle && (
-                    <>
-                      <br />
-                      <span className="text-accent">{active.subTitle}</span>
-                    </>
-                  )}
-                </h2>
-
-                {active.description && (
-                  <p className="text-white/60 leading-relaxed text-lg">{active.description}</p>
-                )}
-
-                {/* The collection's `details` is Ricos rich content, so it renders through the same
-                    renderer the feature detail page uses rather than being printed as a string. */}
-                {active.details && (
-                  <div className="space-y-4 text-white/60 leading-relaxed">
-                    {renderRichContent(active.details)}
-                  </div>
-                )}
-
-                {active.quote && (
-                  <div className="border-l-2 border-accent/40 pl-6">
-                    <p className="font-display text-xl font-semibold text-white">{active.quote}</p>
-                    {active.quoteBy && <p className="text-accent text-sm mt-2">{active.quoteBy}</p>}
-                  </div>
-                )}
-
-                {/* The Tags field, in the chip style the section already used. */}
-                {active.tags.length > 0 && (
-                  <motion.div
-                    variants={stagger}
-                    // The chips carry their own variant state: the keyed wrapper above animates with
-                    // explicit initial/animate objects, which STOPS variant propagation, so without
-                    // this the chips stay in their `hidden` variant at opacity 0 - invisible to the
-                    // unit suite, because it mocks framer-motion.
-                    initial="hidden"
-                    animate={inView ? 'visible' : 'hidden'}
-                    className="flex flex-wrap gap-2 pt-2"
-                    role="list"
-                    aria-label="AI focus tags"
-                  >
-                    {active.tags.map((tag) => (
-                      <motion.span
-                        key={tag}
-                        variants={chipVariant}
-                        role="listitem"
-                        className={CHIP_CLASS}
-                      >
-                        {tag}
-                      </motion.span>
-                    ))}
-                  </motion.div>
-                )}
-              </motion.div>
-            </AnimatePresence>
+            <div className="grid">
+              {entries.map((entry, entryIndex) => (
+                <EntrySlide
+                  key={entry._id}
+                  entry={entry}
+                  isActive={entryIndex === activeIndex}
+                  inView={inView}
+                />
+              ))}
+            </div>
           </motion.div>
 
           {/* Right: the entry's image, or the Neural Canvas when it has none (owner's decision). */}
