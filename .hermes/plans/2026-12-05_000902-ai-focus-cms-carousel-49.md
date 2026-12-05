@@ -147,3 +147,79 @@ with this plan committed on it, so approval begins task 1's RED directly.
 **Open items for the owner, none of which block coding:** correct the live record's `title` (it currently
 reads *"AI is a tool"*), decide whether `quoteBy` should be the issue's *"— Richard Lloyd CMgr MCMI"* or
 the record's *"- CMgr FCMI"*, and add a `description` and `image` when they are ready.
+
+## Amendments made while implementing (recorded, not implied)
+
+### The collection changed under this plan, and the first entry is placeholder copy
+
+Recon found **one** record. By the time the section was wired, the live collection held **two**, and the
+first one is test data:
+
+| # | title | image | tags |
+| --- | --- | --- | --- |
+| 1 | *"AI is your friend."* / *"Just remember to keep it happy!"* with the quote *"I'm amazing" — Joe Bloggs* | yes | `["AI","Strategy"]` |
+| 2 | *"AI is a tool"* / *"It's a strategy"* (no full stop), `quoteBy` *"- CMgr FCMI"* | no | `["AI"]` |
+
+So the section is live and CMS-driven, but the copy on the page is currently the owner's placeholders —
+the code renders the records verbatim by design. The earlier note in this plan ("the module renders *AI is
+a tool*") now applies to entry 2, and the whole plan's "one record" statements describe the moment of
+recon, not the shipped state.
+
+### The browser found a bug the unit suite cannot see: the chips were invisible
+
+Every unit test passed while the tag chips sat at **`opacity: 0`** in a real browser — present in the DOM,
+correctly styled, and invisible:
+
+```text
+chipCount 2 | chipTexts ["AI","Strategy"] | chipOpacity ["0","0"] | transform scale(0.8)
+```
+
+The cause: the keyed carousel wrapper animates with explicit `initial`/`animate` objects, and
+framer-motion stops propagating variant state through such a child, so the chips were stuck in their
+`hidden` variant (`opacity: 0`, `scale: 0.8`). The unit suite mocks framer-motion, so it structurally
+cannot see this — the risk the plan named up front, and it was real. Fixed by giving the chips container
+its own `initial="hidden" / animate={inView ? 'visible' : 'hidden'}` variant state; re-verified live at
+`opacity: 1` for both chips.
+
+**The guard is permanent, not a throwaway.** `tests/e2e/ai-focus-carousel.spec.ts` asserts chip
+*visibility* (not presence) in a real browser, and drives the carousel end to end.
+
+### Two traps in writing that browser guard
+
+- **A broad route mock crashes the app.** The Wix data endpoint serves every collection from one URL, so
+  intercepting it wholesale starves `About` of `SpeakingEvents` fields and throws
+  (`Cannot read properties of undefined (reading 'date')`), which unmounts the page — `#ai-focus`
+  disappears and the failure looks like a mocking detail. The spec now decodes the query payload and
+  answers **only** `dataCollectionId === 'AIFocus'`, passing everything else through.
+- **The REST v2 response wraps each record.** Fields live under `dataItems[].data`, with the record id
+  beside them. A flat fixture makes the SDK yield nothing and the section **silently falls back to the
+  static copy**, so the test fails for a reason that has nothing to do with the feature.
+
+### The unit tests were initially passing against the fallback
+
+The section renders its static entry while the query is in flight, so five collection assertions were
+satisfied by the fallback heading before the data arrived — a test that would have passed with the
+feature switched off. They now wait on a string that can only come from the collection, and the spec
+raises testing-library's async timeout for the coverage run, where the same resolution exceeded the 1s
+default and failed intermittently.
+
+### Verified in a real browser against the live CMS
+
+```text
+[49] first entry : AI is your friend. | Just remember to keep it happy!   panel: image   readout 01 / 02
+[49] after Next  : AI is a tool | It's a strategy                        panel: canvas  readout 02 / 02
+Previous from the first entry wrapped to 02 / 02
+```
+
+### Gates actually run
+
+- `npx vitest run` — **289 tests passed, 43 files** (with `.env.local` moved aside, i.e. CI's condition).
+- `npx vitest run --coverage` — **98.78% statements / 91.87% branches / 98.75% functions / 99.04% lines**,
+  all above the 86% floor; `AIFocus.tsx` and `useWixAIFocus.ts` both at 100% statements.
+- `npx tsc --noEmit` clean; `npm run lint` clean; cspell 0 issues (`arraystring`, `domcontentloaded` added).
+- Playwright, four projects on the specs that touch this page — **119 passed, 1 failed**: the Mobile
+  Safari skip-nav focus test. That failure was **reproduced unchanged on `origin/main`** (checked out, run,
+  returned), so it is pre-existing and not this change.
+- **Local-env caveat worth knowing:** on this machine three `api/blog*` tests fail because they assert a
+  500 when `VITE_WIX_CLIENT_ID` is missing and `.env.local` supplies it. They pass with `.env.local`
+  moved aside; `.env.local` is gitignored, so CI is unaffected.
