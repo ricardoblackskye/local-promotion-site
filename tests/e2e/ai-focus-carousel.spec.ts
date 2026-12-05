@@ -89,8 +89,8 @@ test.describe('AI Focus reads the collection (#49)', () => {
   test('renders the first entry, with its tags visible and its image in the panel', async ({ page }) => {
     const section = page.locator('#ai-focus')
 
-    await expect(section.locator('h2')).toContainText('AI is a strategy, not a tool.')
-    await expect(section.locator('h2')).toContainText('It is a shift in how value is created.')
+    await expect(section.locator('h2:visible')).toContainText('AI is a strategy, not a tool.')
+    await expect(section.locator('h2:visible')).toContainText('It is a shift in how value is created.')
     await expect(section.getByText('Plain text for now')).toBeVisible()
     await expect(section.getByText('— Richard Lloyd CMgr MCMI')).toBeVisible()
 
@@ -109,7 +109,7 @@ test.describe('AI Focus reads the collection (#49)', () => {
 
     await section.getByRole('button', { name: /next/i }).click()
 
-    await expect(section.locator('h2')).toContainText('A second focus entry.')
+    await expect(section.locator('h2:visible')).toContainText('A second focus entry.')
     await expect(section.getByText('SkyeForge')).toBeVisible()
     await expect(section.getByText(/02\s*\/\s*02/)).toBeVisible()
     // No image on this entry, so the NeuralCanvas comes back.
@@ -139,8 +139,10 @@ test.describe('AI Focus reads the collection (#49)', () => {
     const badge = section.getByText('AI Focus', { exact: true })
     const next = section.getByRole('button', { name: /next/i })
     const heading = section.locator('h2:visible')
+    // Absolute page coordinates, not viewport ones: Playwright scrolls the button into view before
+    // clicking, and a viewport-relative reading would report that scroll as movement (22.8px of it).
     const top = (locator: typeof badge) =>
-      locator.evaluate((el) => Math.round(el.getBoundingClientRect().top * 10) / 10)
+      locator.evaluate((el) => Math.round((el.getBoundingClientRect().top + window.scrollY) * 10) / 10)
 
     const before = { badge: await top(badge), heading: await top(heading), arrow: await top(next) }
     await next.click()
