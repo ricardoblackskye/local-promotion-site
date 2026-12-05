@@ -19,7 +19,6 @@ import type { Mock } from 'vitest'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import React from 'react'
 
 vi.mock('framer-motion')
 vi.mock('react-intersection-observer')
@@ -57,6 +56,15 @@ function renderSection() {
       <AIFocus />
     </QueryClientProvider>,
   )
+}
+
+/**
+ * The section renders its fallback entry while the query is in flight, so an assertion that merely
+ * waits for "a heading" passes against the static copy. Every collection-driven test therefore waits
+ * for a string that can ONLY have come from the collection.
+ */
+function waitForEntry(title: RegExp) {
+  return screen.findByRole('heading', { level: 2, name: title })
 }
 
 function ricos(...paragraphs: string[]) {
@@ -108,7 +116,7 @@ describe('the section renders collection content (#49)', () => {
     respondWith([firstEntry])
     renderSection()
 
-    const heading = await screen.findByRole('heading', { level: 2 })
+    const heading = await waitForEntry(/a strategy, not a tool/i)
     expect(heading).toHaveTextContent('AI is a strategy, not a tool.')
     expect(heading).toHaveTextContent('It is a shift in how value is created.')
     expect(screen.getByText('Plain text for now')).toBeInTheDocument()
@@ -123,7 +131,7 @@ describe('the section renders collection content (#49)', () => {
     respondWith([firstEntry])
     const { container } = renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     expect(container.querySelector('#ai-focus')).toBeInTheDocument()
     expect(container.querySelector('#ai-heading')).toBeInTheDocument()
   })
@@ -132,18 +140,18 @@ describe('the section renders collection content (#49)', () => {
     respondWith([firstEntry])
     const { container } = renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     const paragraphs = Array.from(container.querySelectorAll('p')).map((p) => p.textContent)
     expect(paragraphs).toContain('Most organisations treat AI as a feature to bolt on.')
     expect(paragraphs).toContain('Richard works with boards and executive teams.')
   })
 
   it('renders no empty paragraph when an entry has no description', async () => {
-    const { description: _drop, ...withoutDescription } = firstEntry
+    const withoutDescription = { ...firstEntry, description: undefined }
     respondWith([withoutDescription])
     const { container } = renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     const blanks = Array.from(container.querySelectorAll('p')).filter(
       (p) => (p.textContent ?? '').trim() === '',
     )
@@ -163,7 +171,7 @@ describe('the right-hand panel (#49)', () => {
   })
 
   it('falls back to the entry title for the alt text when ImageAltText is empty', async () => {
-    const { imageAltText: _drop, ...noAlt } = firstEntry
+    const noAlt = { ...firstEntry, imageAltText: undefined }
     respondWith([noAlt])
     renderSection()
 
@@ -172,11 +180,11 @@ describe('the right-hand panel (#49)', () => {
   })
 
   it('keeps the NeuralCanvas when the entry has no image', async () => {
-    const { image: _img, ...noImage } = firstEntry
+    const noImage = { ...firstEntry, image: undefined }
     respondWith([noImage])
     const { container } = renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     expect(container.querySelector('canvas')).toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
@@ -187,7 +195,7 @@ describe('the carousel (#49)', () => {
     respondWith([firstEntry, secondEntry])
     renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     fireEvent.click(screen.getByRole('button', { name: /next/i }))
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('A second focus entry.')
@@ -205,7 +213,7 @@ describe('the carousel (#49)', () => {
     respondWith([firstEntry, secondEntry])
     renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     expect(screen.getByText(/01\s*\/\s*02/)).toBeInTheDocument()
 
     // Previous from the first entry wraps to the last...
@@ -223,7 +231,7 @@ describe('the carousel (#49)', () => {
     respondWith([firstEntry])
     renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /previous/i })).not.toBeInTheDocument()
   })
@@ -232,7 +240,7 @@ describe('the carousel (#49)', () => {
     respondWith([firstEntry, secondEntry])
     renderSection()
 
-    await screen.findByRole('heading', { level: 2 })
+    await waitForEntry(/a strategy, not a tool/i)
     expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /previous/i })).toBeInTheDocument()
   })
