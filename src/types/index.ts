@@ -1,3 +1,5 @@
+import type { RichContent } from '@/lib/ricosRenderer'
+
 export interface Service {
   _id: string
   title: string
@@ -12,6 +14,24 @@ export interface Service {
    */
   details?: string
   image?: string
+}
+
+/**
+ * #49: one entry of the Wix `AIFocus` collection, mapped at the hook boundary. `tags` comes from the
+ * collection's Tags field, whose key is `arraystring`; `details` is the Ricos document the section
+ * renders through `renderRichContent`; `image` is already a loadable URL by the time it gets here.
+ */
+export interface AIFocusItem {
+  _id: string
+  title: string
+  subTitle?: string
+  description?: string
+  details?: RichContent
+  quote?: string
+  quoteBy?: string
+  tags: string[]
+  image?: string
+  imageAlt?: string
 }
 
 export interface CaseStudy {
