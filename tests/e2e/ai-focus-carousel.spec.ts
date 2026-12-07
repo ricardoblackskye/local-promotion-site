@@ -177,21 +177,27 @@ test.describe('AI Focus reads the collection (#49)', () => {
       })
     const height = () => section.evaluate((el) => Math.round(el.getBoundingClientRect().height))
 
-    // The badge sits inside a `fadeUp` motion wrapper (y: 24 -> 0 when the section is first seen), so a
-    // reading taken while that entrance is still running reports the transform as movement - 24px on
-    // WebKit, which is exactly the animation's travel, against 2.5px on Chromium where it had nearly
-    // finished. The swap never re-runs that entrance, so waiting for it to settle is what makes this
-    // measurement describe the entry change rather than the page's arrival.
-    const settle = async () => {
-      let previous = Number.NaN
-      for (let attempt = 0; attempt < 60; attempt += 1) {
-        const current = await offset(badge)
-        if (current === previous) return
-        previous = current
-        await page.waitForTimeout(50)
-      }
-    }
-    await settle()
+    // Settle the badge's entrance before the first reading. Waiting for the position to "stop changing" is
+    // NOT enough, and CI's WebKit proved it: the `fadeUp` entrance (y: 24 -> 0, 0.6s) had not STARTED when
+    // the first two samples were taken, so that poll returned while the badge still sat at its initial 24px
+    // offset - and the entrance was then measured as movement, a deterministic 24px (exactly the travel) on
+    // every retry. The wrapper's own transform is the signal that cannot pass early: while the entrance is
+    // pending it reads `matrix(1, 0, 0, 1, 0, 24)` and it is only dropped once the animation is done.
+    const wrapperTranslateY = () =>
+      badge.first().evaluate((el) => {
+        let node: Element | null = el
+        while (node && node.id !== 'ai-focus') {
+          const transform = getComputedStyle(node).transform
+          if (transform && transform !== 'none') {
+            const matrix = /matrix\(([^)]+)\)/.exec(transform)
+            const parts = matrix ? matrix[1].split(',').map(Number) : []
+            return parts.length >= 6 ? Math.round(parts[5] * 10) / 10 : 0
+          }
+          node = node.parentElement
+        }
+        return 0
+      })
+    await expect.poll(wrapperTranslateY, { timeout: 10_000, intervals: [100] }).toBeLessThanOrEqual(0.5)
 
     const before = {
       badge: await offset(badge),
