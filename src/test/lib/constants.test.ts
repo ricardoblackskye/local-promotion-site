@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  BRAND_NAME,
+  BRAND_SUFFIX,
   NAV_ITEMS,
   SITE_NAME,
   SITE_TAGLINE,
@@ -12,6 +14,15 @@ describe('constants', () => {
   it('SITE_NAME is a non-empty string', () => {
     expect(typeof SITE_NAME).toBe('string')
     expect(SITE_NAME.length).toBeGreaterThan(0)
+  })
+
+  // #51: the brand is split so the hero can render two lines from ONE source, and
+  // SITE_NAME composes from the parts so the two cannot drift.
+  it('exposes the split brand and composes SITE_NAME from it', () => {
+    expect(BRAND_NAME).toBe('BlackSkye')
+    expect(BRAND_SUFFIX).toBe('Solutions Ltd')
+    expect(SITE_NAME).toBe(`${BRAND_NAME} ${BRAND_SUFFIX}`)
+    expect(SITE_NAME).toBe('BlackSkye Solutions Ltd')
   })
 
   it('SITE_TAGLINE is a non-empty string', () => {

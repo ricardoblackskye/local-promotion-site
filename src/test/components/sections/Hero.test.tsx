@@ -57,4 +57,24 @@ describe('Hero', () => {
     // The typewriter cursor is always present
     expect(screen.getByText('|')).toBeInTheDocument()
   })
+
+  // #51: the eyebrow copy and the two-line brand heading.
+  it('shows the "AI for regulated industries" eyebrow (#51)', () => {
+    render(<Hero />)
+    expect(screen.getByText(/ai for regulated industries/i)).toBeInTheDocument()
+  })
+
+  it('renders the brand as two heading lines, the second not smaller (#51)', () => {
+    render(<Hero />)
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveTextContent('BlackSkye')
+    expect(heading).toHaveTextContent('Solutions Ltd')
+
+    // Both lines are inside the SAME h1, and the second carries no smaller size class: the
+    // requirement is "the same font size as the name". jsdom has no layout engine, so equality
+    // is asserted STRUCTURALLY here and proved by geometry in the mobile e2e (no horizontal
+    // overflow), never by a class-name assertion standing in for layout.
+    const suffix = screen.getByText('Solutions Ltd')
+    expect(suffix.className).not.toMatch(/\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl)\b/)
+  })
 })

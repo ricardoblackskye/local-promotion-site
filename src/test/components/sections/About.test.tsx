@@ -38,6 +38,14 @@ describe('About', () => {
     expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument()
   })
 
+  // #51: the badge copy moves with the rebrand.
+  it('shows the "About BlackSkye" badge and no longer "About Richard" (#51)', () => {
+    setupEmptyWix()
+    render(<About />, { wrapper })
+    expect(screen.getByText('About BlackSkye')).toBeInTheDocument()
+    expect(screen.queryByText('About Richard')).toBeNull()
+  })
+
   it('renders animated stats', () => {
     setupEmptyWix()
     render(<About />, { wrapper })
