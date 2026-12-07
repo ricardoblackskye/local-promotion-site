@@ -6,17 +6,17 @@ test.describe('Navigation', () => {
     await page.waitForLoadState('networkidle')
   })
 
-  test('renders site name in header', async ({ page }) => {
+  test('renders the rebranded site name in header (#51)', async ({ page }) => {
     const header = page.locator('header[role="banner"]')
     await expect(header).toBeVisible()
-    await expect(header).toContainText('Richard Lloyd')
+    await expect(header).toContainText('BlackSkye')
   })
 
   test('all nav items are present on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     const nav = page.locator('nav[aria-label="Main navigation"]')
     await expect(nav).toBeVisible()
-    const navLabels = ['About', 'Features', 'AI Focus', 'Case Studies', 'Insights', 'Contact']
+    const navLabels = ['About', 'Features', 'AI Focus', 'Case Studies', 'Insights']
     for (const label of navLabels) {
       await expect(nav.locator(`button:has-text("${label}")`)).toBeVisible()
     }
@@ -35,9 +35,9 @@ test.describe('Navigation', () => {
     await expect(page.locator('#services')).toBeInViewport({ ratio: 0.3 })
   })
 
-  test('Hire Me button scrolls to contact section', async ({ page }) => {
+  test('Contact Us button scrolls to contact section (#51)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.locator('nav[aria-label="Main navigation"] button:has-text("Hire Me")').click()
+    await page.locator('nav[aria-label="Main navigation"] button:has-text("Contact Us")').click()
     await expect(page.locator('#contact')).toBeInViewport({ ratio: 0.3 })
   })
 

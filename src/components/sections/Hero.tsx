@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import TypewriterText from '@/components/ui/TypewriterText'
 import Button from '@/components/ui/Button'
-import { ROLES, SITE_NAME } from '@/lib/constants'
+import { BRAND_NAME, BRAND_SUFFIX, ROLES } from '@/lib/constants'
 
 function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
@@ -45,7 +45,7 @@ export default function Hero() {
             transition={{ delay: 0.2 }}
             className="text-accent font-mono text-sm tracking-[0.3em] uppercase mb-6"
           >
-            Available for engagements
+            AI for regulated industries
           </motion.p>
 
           {/* Main heading */}
@@ -56,7 +56,8 @@ export default function Hero() {
             transition={{ delay: 0.35 }}
             className="font-display text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-bold text-white leading-none tracking-tight mb-6"
           >
-            {SITE_NAME}
+            <span className="block">{BRAND_NAME}</span>
+            <span className="block">{BRAND_SUFFIX}</span>
           </motion.h1>
 
           {/* Typewriter subtitle */}

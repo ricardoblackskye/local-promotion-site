@@ -127,7 +127,7 @@ export default function Header() {
               onClick={() => handleNavClick('contact')}
               className="text-sm px-4 py-2 border border-accent text-accent hover:bg-accent hover:text-black transition-all duration-200 font-semibold tracking-wide rounded-sm"
             >
-              Hire Me
+              Contact Us
             </button>
           </nav>
 
@@ -174,7 +174,7 @@ export default function Header() {
                 onClick={() => handleNavClick('contact')}
                 className="mt-3 text-center py-3 border border-accent text-accent hover:bg-accent hover:text-black transition-all font-semibold rounded-sm"
               >
-                Hire Me
+                Contact Us
               </button>
             </nav>
           </motion.div>

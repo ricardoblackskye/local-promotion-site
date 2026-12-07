@@ -6,10 +6,11 @@ test.describe('Hero Section', () => {
     await page.waitForLoadState('networkidle')
   })
 
-  test('displays the main heading Richard Lloyd', async ({ page }) => {
+  test('displays the two-line BlackSkye brand heading (#51)', async ({ page }) => {
     const heading = page.locator('#hero-heading')
     await expect(heading).toBeVisible()
-    await expect(heading).toContainText('Richard Lloyd')
+    await expect(heading).toContainText('BlackSkye')
+    await expect(heading).toContainText('Solutions Ltd')
   })
 
   test('typewriter element is present', async ({ page }) => {
