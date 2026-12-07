@@ -51,6 +51,24 @@ const entries = [
 
 test.describe('AI Focus reads the collection (#49)', () => {
   test.beforeEach(async ({ page }) => {
+    // The app mints Wix visitor tokens on module load (`src/lib/wixClient.ts`). Without them the SDK
+    // never issues the query at all, so the mocked collection below would never be read and the section
+    // would silently render its static copy. CI runs with no `.env.local`, and the real OAuth call cannot
+    // succeed there (the app id is absent), so the token endpoint is mocked too and this spec stays
+    // self-contained instead of depending on local credentials.
+    await page.route('**/oauth2/token*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          access_token: 'e2e-visitor-token',
+          refresh_token: 'e2e-refresh-token',
+          expires_in: 3600,
+          token_type: 'Bearer',
+        }),
+      }),
+    )
+
     // The Wix data endpoint serves every collection, and a broader mock starves the other sections of
     // their own fields (About reads `date` off SpeakingEvents and throws). So only the AIFocus query is
     // answered here; everything else goes to the real backend.
@@ -139,18 +157,60 @@ test.describe('AI Focus reads the collection (#49)', () => {
     const badge = section.getByText('AI Focus', { exact: true })
     const next = section.getByRole('button', { name: /next/i })
     const heading = section.locator('h2:visible')
-    // Absolute page coordinates, not viewport ones: Playwright scrolls the button into view before
-    // clicking, and a viewport-relative reading would report that scroll as movement (22.8px of it).
-    const top = (locator: typeof badge) =>
-      locator.evaluate((el) => Math.round((el.getBoundingClientRect().top + window.scrollY) * 10) / 10)
 
-    const before = { badge: await top(badge), heading: await top(heading), arrow: await top(next) }
+    // Wait for the mocked entry to render, so both readings describe the collection content rather than
+    // the static fallback the section shows while the query is still in flight.
+    await expect(heading).toContainText('AI is a strategy, not a tool.')
+
+    // Measured RELATIVE to the section, not in absolute page coordinates. This spec answers only the
+    // AIFocus query, so every other section still fetches its own collection from the live CMS; as that
+    // content arrives the page reflows and everything below it - this section included - is pushed down
+    // (measured: #about grew 2013px mid-test, shifting #ai-focus 2200px). An absolute reading counted that
+    // unrelated reflow as the carousel moving. Relative to its own section the copy stays put, which is
+    // the property a reader perceives; the section's own height is asserted separately so a carousel that
+    // RESIZED would still fail, since that is what shoves the rest of the page around.
+    const offset = (locator: typeof badge) =>
+      locator.first().evaluate((el) => {
+        const own = el.closest('#ai-focus')
+        if (!own) throw new Error('expected the element to sit inside #ai-focus')
+        return Math.round((el.getBoundingClientRect().top - own.getBoundingClientRect().top) * 10) / 10
+      })
+    const height = () => section.evaluate((el) => Math.round(el.getBoundingClientRect().height))
+
+    // The badge sits inside a `fadeUp` motion wrapper (y: 24 -> 0 when the section is first seen), so a
+    // reading taken while that entrance is still running reports the transform as movement - 24px on
+    // WebKit, which is exactly the animation's travel, against 2.5px on Chromium where it had nearly
+    // finished. The swap never re-runs that entrance, so waiting for it to settle is what makes this
+    // measurement describe the entry change rather than the page's arrival.
+    const settle = async () => {
+      let previous = Number.NaN
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const current = await offset(badge)
+        if (current === previous) return
+        previous = current
+        await page.waitForTimeout(50)
+      }
+    }
+    await settle()
+
+    const before = {
+      badge: await offset(badge),
+      heading: await offset(heading),
+      arrow: await offset(next),
+      height: await height(),
+    }
     await next.click()
     await page.waitForTimeout(700)
-    const after = { badge: await top(badge), heading: await top(heading), arrow: await top(next) }
+    const after = {
+      badge: await offset(badge),
+      heading: await offset(heading),
+      arrow: await offset(next),
+      height: await height(),
+    }
 
     expect(Math.abs(after.badge - before.badge)).toBeLessThanOrEqual(1)
     expect(Math.abs(after.heading - before.heading)).toBeLessThanOrEqual(1)
     expect(Math.abs(after.arrow - before.arrow)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1)
   })
 })
