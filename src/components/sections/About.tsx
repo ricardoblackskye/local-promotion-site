@@ -108,7 +108,7 @@ export default function About() {
           {/* Right: Bio */}
           <motion.div variants={stagger} className="space-y-6">
             <motion.div variants={fadeUp}>
-              <Badge className="mb-4">About Richard</Badge>
+              <Badge className="mb-4">About BlackSkye</Badge>
               <h2 id="about-heading" className="font-display text-4xl sm:text-5xl font-bold text-white mb-6">
                 Leading at the intersection of{' '}
                 <span className="text-accent">technology</span> and humanity

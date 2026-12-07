@@ -33,7 +33,15 @@ describe('Header', () => {
     mountHeader()
     expect(screen.getByRole('button', { name: 'About' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Features' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Contact' })).toBeInTheDocument()
+  })
+
+  // #51: the Contact nav item is REMOVED and the CTA is renamed, so there is ONE contact control
+  // instead of two that scroll to the same section.
+  it('shows one contact control: the renamed CTA and no Contact nav item (#51)', () => {
+    mountHeader()
+    expect(screen.queryByRole('button', { name: 'Contact' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /hire me/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /contact us/i })).toBeInTheDocument()
   })
 
   it('has transparent background when not past hero', () => {
@@ -135,24 +143,24 @@ describe('Header', () => {
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth' })
   })
 
-  it('desktop Hire Me button scrolls to contact', () => {
+  it('desktop Contact Us button scrolls to contact (#51)', () => {
     const scrollIntoViewMock = vi.fn()
     document.getElementById = vi.fn().mockReturnValue({ scrollIntoView: scrollIntoViewMock })
 
     mountHeader()
-    const hireMeButtons = screen.getAllByRole('button', { name: /hire me/i })
-    fireEvent.click(hireMeButtons[0])
+    const contactButtons = screen.getAllByRole('button', { name: /contact us/i })
+    fireEvent.click(contactButtons[0])
     expect(document.getElementById).toHaveBeenCalledWith('contact')
   })
 
-  it('mobile Hire Me button scrolls to contact and closes menu', async () => {
+  it('mobile Contact Us button scrolls to contact and closes menu (#51)', async () => {
     const scrollIntoViewMock = vi.fn()
     document.getElementById = vi.fn().mockReturnValue({ scrollIntoView: scrollIntoViewMock })
 
     mountHeader()
     await userEvent.click(screen.getByRole('button', { name: /open menu/i }))
-    const hireMeButtons = screen.getAllByRole('button', { name: /hire me/i })
-    await userEvent.click(hireMeButtons[hireMeButtons.length - 1])
+    const contactButtons = screen.getAllByRole('button', { name: /contact us/i })
+    await userEvent.click(contactButtons[contactButtons.length - 1])
 
     expect(document.getElementById).toHaveBeenCalledWith('contact')
     expect(screen.getByRole('button', { name: /open menu/i })).toBeInTheDocument()

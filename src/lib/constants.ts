@@ -8,10 +8,16 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'AI Focus', sectionId: 'ai-focus' },
   { label: 'Case Studies', sectionId: 'case-studies' },
   { label: 'Insights', sectionId: 'blog' },
-  { label: 'Contact', sectionId: 'contact' },
 ]
 
-export const SITE_NAME = 'Richard Lloyd CMgr FCMI'
+/**
+ * #51: the brand is split so a surface that needs the parts (the hero's two heading
+ * lines) does not keep a second copy of the name. SITE_NAME composes from them, so the
+ * header logo, the footer brand line and the copyright cannot drift from the hero.
+ */
+export const BRAND_NAME = 'BlackSkye'
+export const BRAND_SUFFIX = 'Solutions Ltd'
+export const SITE_NAME = `${BRAND_NAME} ${BRAND_SUFFIX}`
 
 export const SITE_TAGLINE = 'AI Strategy & Senior Leadership'
 

@@ -19,6 +19,14 @@ describe('Footer', () => {
     }
   })
 
+  // #51: the footer renders the SAME NAV_ITEMS constant as the header, so removing the Contact
+  // nav item drops the footer's Contact link too. Pinned here so that consequence stays deliberate
+  // rather than being noticed later.
+  it('lists no Contact nav control (#51)', () => {
+    render(<Footer />)
+    expect(screen.queryByRole('button', { name: 'Contact' })).toBeNull()
+  })
+
   it('renders the current year in copyright', () => {
     render(<Footer />)
     const year = new Date().getFullYear().toString()
